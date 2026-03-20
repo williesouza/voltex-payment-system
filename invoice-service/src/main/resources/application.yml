@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: invoice-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/voltex_invoice
+    username: voltex
+    password: voltex@2026
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: invoice-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.voltex.events.*"
+        spring.json.value.default.type: com.voltex.events.billing.BillingComputedEvent
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: true
+
+server:
+  port: 8083
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+
+voltex:
+  kafka:
+    topics:
+      billing-computed: voltex.billing.computed
+      invoice-created: voltex.invoice.created
+      payment-initiated: voltex.payment.initiated
+      saga-payment-done: voltex.saga.payment.done
+
+logging:
+  level:
+    com.voltex: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:postgresql://postgres:5432/voltex_invoice
+  kafka:
+    bootstrap-servers: kafka:29092

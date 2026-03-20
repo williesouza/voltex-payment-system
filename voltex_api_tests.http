@@ -1,0 +1,63 @@
+### VOLTEX Energy - End-to-End Smoke Tests
+### Requires VS Code "REST Client" extension or equivalent
+@gateway = http://localhost:8080
+
+---
+### 1. Register a new Meter Reading (Generates an invoice via Kafka)
+POST {{gateway}}/api/readings
+Content-Type: application/json
+
+{
+  "installationId": "UC-001",
+  "currentReadingKwh": 350,
+  "period": "2026-03"
+}
+
+###
+
+--
+### 2. Wait a few seconds, then fetch the generated invoice
+# @name getInvoice
+GET {{gateway}}/api/invoices?clientId=C001&period=2026-03
+
+###
+# Save the Invoice ID returned from the previous request
+@invoiceId = {{getInvoice.response.body.$[0].id}}
+
+---
+### 3. Pay the Invoice via PIX (Starts Payment Saga)
+# This will go through:
+# VALIDATE_INVOICE -> FRAUD_CHECK -> PROCESS_PAYMENT -> UPDATE_INVOICE_STATUS -> SEND_NOTIFICATION
+POST {{gateway}}/api/invoices/{{invoiceId}}/pay
+Content-Type: application/json
+
+{
+  "method": "PIX",
+  "amount": 450.50
+}
+
+###
+
+---
+### 4. Check the Saga Orchestrator Status
+# (You need the sagaId returned by the payment response logs, but you can also just check the invoice status)
+GET {{gateway}}/api/invoices/{{invoiceId}}
+
+###
+
+---
+### 5. Trigger Billing Collection Rule (D+30 rule) to artificially simulate suspension
+# You can check the events created for the invoice
+GET {{gateway}}/api/collection/events?invoiceId={{invoiceId}}
+
+###
+
+---
+### 6. Test Fraud Compensation path (Simulate a suspected fraud)
+POST {{gateway}}/api/invoices/{{invoiceId}}/pay
+Content-Type: application/json
+
+{
+  "method": "CREDIT_CARD",
+  "testScenario": "FRAUD_TRIGGER"
+}

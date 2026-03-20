@@ -1,0 +1,16 @@
+package com.voltex.saga.domain;
+
+public enum PaymentSagaStatus {
+    STARTED,
+    AWAITING_FRAUD_CHECK,
+    FRAUD_CHECK_PASSED,
+    FRAUD_CHECK_REJECTED,
+    AWAITING_PAYMENT,
+    PAYMENT_COMPLETED,
+    PAYMENT_FAILED,
+    REVERTING_PAYMENT,
+    AWAITING_NOTIFICATION,
+    COMPLETED,
+    FAILED,
+    CANCELLED
+}

@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: meter-reading-service
+          uri: http://meter-reading-service:8081
+          predicates:
+            - Path=/api/readings/**
+        - id: billing-service
+          uri: http://billing-service:8082
+          predicates:
+            - Path=/api/billing/**
+        - id: invoice-service
+          uri: http://invoice-service:8083
+          predicates:
+            - Path=/api/invoices/**
+        - id: saga-orchestrator-service
+          uri: http://saga-orchestrator-service:8084
+          predicates:
+            - Path=/api/sagas/**
+        - id: payment-service
+          uri: http://payment-service:8085
+          predicates:
+            - Path=/api/payments/**
+        - id: collection-service
+          uri: http://billing-collection-service:8088
+          predicates:
+            - Path=/api/collection/**
+        - id: suspension-service
+          uri: http://suspension-service:8089
+          predicates:
+            - Path=/api/installations/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    reactor.netty.http.client: INFO
